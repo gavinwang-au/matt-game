@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { aabbMTV } from './physics.js';
 
 export const PLAYER_W = 0.4;
 export const PLAYER_H = 0.8;
@@ -75,5 +76,23 @@ export function updatePlayer(player, dt, colliders, cameraYaw) {
 }
 
 function resolveCollisions(player, colliders) {
-  // Stub: implemented in Task 7
+  const pBox = {
+    x: player.pos.x, y: player.pos.y, z: player.pos.z,
+    w: PLAYER_W, h: PLAYER_H, d: PLAYER_D,
+  };
+  for (const col of colliders) {
+    if (col.solid === false) continue; // skip non-solid (e.g. disappearing when invisible)
+    const mtv = aabbMTV(pBox, col.aabb);
+    if (!mtv) continue;
+    player.pos[mtv.axis] += mtv.depth;
+    pBox[mtv.axis] += mtv.depth;
+    if (mtv.axis === 'y' && mtv.depth > 0) {
+      player.grounded = true;
+      player.vel.y = 0;
+      player.mode = 'grounded';
+      player.doubleJumpUsed = false;
+    } else if (mtv.axis === 'y' && mtv.depth < 0) {
+      player.vel.y = 0; // hit ceiling
+    }
+  }
 }
