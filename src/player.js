@@ -1,0 +1,79 @@
+import * as THREE from 'three';
+
+export const PLAYER_W = 0.4;
+export const PLAYER_H = 0.8;
+export const PLAYER_D = 0.4;
+
+const GRAVITY = -28;
+export const WALK_SPEED = 6;
+export const JUMP_FORCE = 10;
+
+export function createPlayer(scene) {
+  const geo = new THREE.BoxGeometry(PLAYER_W * 2, PLAYER_H * 2, PLAYER_D * 2);
+  const mat = new THREE.MeshLambertMaterial({ color: 0x4488ff });
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.castShadow = true;
+  scene.add(mesh);
+
+  return {
+    mesh,
+    pos: new THREE.Vector3(0, 2, 0),
+    vel: new THREE.Vector3(),
+    grounded: false,
+    mode: 'grounded', // 'grounded' | 'jumping' | 'dead'
+    input: {
+      left: false, right: false, forward: false, back: false,
+      jump: false, jumpHeld: false,
+    },
+    abilities: {
+      wallJump: false, slide: false, dash: false,
+      doubleJump: false, gravityFlip: false, phaseBlink: false,
+    },
+    cooldowns: { dash: 0, gravityFlip: 0, phaseBlink: 0 },
+    doubleJumpUsed: false,
+    gravityFlipActive: false,
+    inGravityZone: false,
+  };
+}
+
+export function updatePlayer(player, dt, colliders, cameraYaw) {
+  const { input, vel, pos } = player;
+
+  // Tick down cooldowns
+  for (const key of Object.keys(player.cooldowns)) {
+    if (player.cooldowns[key] > 0) player.cooldowns[key] = Math.max(0, player.cooldowns[key] - dt);
+  }
+
+  // Horizontal movement relative to camera yaw
+  const moveX = (input.right ? 1 : 0) - (input.left ? 1 : 0);
+  const moveZ = (input.back ? 1 : 0) - (input.forward ? 1 : 0);
+  const yaw = cameraYaw || 0;
+  vel.x = (moveX * Math.cos(yaw) + moveZ * Math.sin(yaw)) * WALK_SPEED;
+  vel.z = (-moveX * Math.sin(yaw) + moveZ * Math.cos(yaw)) * WALK_SPEED;
+
+  // Gravity
+  vel.y += GRAVITY * dt;
+
+  // Jump
+  if (input.jump && player.grounded) {
+    vel.y = JUMP_FORCE;
+    player.grounded = false;
+    player.mode = 'jumping';
+    input.jump = false;
+  }
+
+  // Integrate
+  pos.x += vel.x * dt;
+  pos.y += vel.y * dt;
+  pos.z += vel.z * dt;
+
+  // Collision resolution (stub — filled in Task 7)
+  player.grounded = false;
+  resolveCollisions(player, colliders);
+
+  player.mesh.position.copy(pos);
+}
+
+function resolveCollisions(player, colliders) {
+  // Stub: implemented in Task 7
+}

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { createPlayer, updatePlayer } from './player.js';
 
 // Create WebGL renderer
 let renderer;
@@ -15,6 +16,9 @@ document.body.appendChild(renderer.domElement);
 // Create scene
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x87ceeb);
+
+// Create player
+const player = createPlayer(scene);
 
 // Create camera
 const camera = new THREE.PerspectiveCamera(
@@ -41,7 +45,7 @@ let lastTime = 0;
 let accumulator = 0;
 
 function tick(dt) {
-  // Physics updates go here
+  updatePlayer(player, dt, [], 0);
 }
 
 function gameLoop(timestamp) {
