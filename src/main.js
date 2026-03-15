@@ -3,6 +3,7 @@ import { createPlayer, updatePlayer } from './player.js';
 import { readInput } from './input.js';
 import { initCamera, updateCamera, getCameraYaw } from './camera.js';
 import { loadStage } from './world.js';
+import { respawnPlayer } from './checkpoints.js';
 
 // Create WebGL renderer
 let renderer;
@@ -45,6 +46,7 @@ const player = createPlayer(scene);
 
 // Load stage and get colliders
 let colliders = loadStage(1, scene, player);
+player.lastCheckpoint = { x: 0, y: 2, z: 0 }; // default until a checkpoint is activated
 
 // Create camera
 const camera = new THREE.PerspectiveCamera(
@@ -73,6 +75,14 @@ let accumulator = 0;
 function tick(dt) {
   readInput(player);
   updatePlayer(player, dt, colliders, getCameraYaw());
+
+  // Death timer and respawn
+  if (player.mode === 'dead') {
+    player.deathTimer = (player.deathTimer || 0) - dt;
+    if (player.deathTimer <= 0) {
+      respawnPlayer(player);
+    }
+  }
 }
 
 function gameLoop(timestamp) {
