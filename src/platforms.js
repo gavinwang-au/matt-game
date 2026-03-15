@@ -211,6 +211,7 @@ export function createTeleporter(scene, opts) {
     exit: { x: opts.exitX, y: opts.exitY, z: opts.exitZ },
     aabb: { x: opts.x, y: opts.y, z: opts.z, w: 0.8, h: 0.2, d: 0.8 },
     cooldown: 0,  // prevents re-teleport on exit
+    triggered: false,
   };
 }
 
@@ -230,6 +231,7 @@ export function createWrapPortal(scene, opts) {
     exitYaw: opts.exitYaw || 0,
     aabb: { x: opts.x, y: opts.y, z: opts.z, w: 0.8, h: 0.2, d: 0.8 },
     cooldown: 0,
+    triggered: false,
   };
 }
 
