@@ -35,7 +35,27 @@ window.addEventListener('resize', () => {
     camera.updateProjectionMatrix();
 });
 
-// Start render loop
-renderer.setAnimationLoop(() => {
-    renderer.render(scene, camera);
-});
+// Fixed 60Hz physics tick decoupled from render frame rate
+const TICK_MS = 1000 / 60;
+let lastTime = 0;
+let accumulator = 0;
+
+function tick(dt) {
+  // Physics updates go here
+}
+
+function gameLoop(timestamp) {
+  const dt = Math.min(timestamp - lastTime, 100);
+  lastTime = timestamp;
+  accumulator += dt;
+
+  while (accumulator >= TICK_MS) {
+    tick(TICK_MS / 1000);
+    accumulator -= TICK_MS;
+  }
+
+  renderer.render(scene, camera);
+  requestAnimationFrame(gameLoop);
+}
+
+requestAnimationFrame(gameLoop);
