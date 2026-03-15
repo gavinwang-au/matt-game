@@ -163,3 +163,108 @@ export function createConveyorPlatform(scene, opts) {
     aabb: { x: opts.x, y: opts.y, z: opts.z, w: opts.w / 2, h: opts.h / 2, d: opts.d / 2 },
   };
 }
+
+// --- Tilt Platform ---
+// Rotates ±30° around its long axis (Z axis by default) when player stands on it
+export function createTiltPlatform(scene, opts) {
+  // opts: { x, y, z, w, h, d, tiltAxis: 'x'|'z' (default 'z') }
+  const geo = new THREE.BoxGeometry(opts.w, opts.h, opts.d);
+  const mat = new THREE.MeshLambertMaterial({ color: opts.color || 0x9955cc });
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.receiveShadow = true;
+  mesh.position.set(opts.x, opts.y, opts.z);
+  scene.add(mesh);
+  return {
+    mesh, type: 'tilt',
+    tiltAxis: opts.tiltAxis || 'z',
+    tiltAngle: 0,       // current tilt in radians
+    playerOnIt: false,
+    aabb: { x: opts.x, y: opts.y, z: opts.z, w: opts.w / 2, h: opts.h / 2, d: opts.d / 2 },
+  };
+}
+
+const MAX_TILT = Math.PI / 6; // 30 degrees
+const TILT_SPEED = 1.2;       // radians/sec
+
+export function updateTiltPlatform(p, playerPos, dt) {
+  const target = p.playerOnIt ? MAX_TILT : 0;
+  p.tiltAngle += (target - p.tiltAngle) * Math.min(TILT_SPEED * dt, 1);
+  if (p.tiltAxis === 'z') {
+    p.mesh.rotation.z = p.tiltAngle;
+  } else {
+    p.mesh.rotation.x = p.tiltAngle;
+  }
+}
+
+// --- Teleporter ---
+// Entry and exit are paired by id; zeros velocity on exit
+export function createTeleporter(scene, opts) {
+  // opts: { x, y, z, exitX, exitY, exitZ, id }
+  const geo = new THREE.CylinderGeometry(0.8, 0.8, 0.1, 16);
+  const mat = new THREE.MeshLambertMaterial({ color: 0x0055ff });
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.position.set(opts.x, opts.y, opts.z);
+  scene.add(mesh);
+  return {
+    mesh, type: 'teleporter',
+    id: opts.id,
+    exit: { x: opts.exitX, y: opts.exitY, z: opts.exitZ },
+    aabb: { x: opts.x, y: opts.y, z: opts.z, w: 0.8, h: 0.2, d: 0.8 },
+    cooldown: 0,  // prevents re-teleport on exit
+  };
+}
+
+// --- Wrap-around Portal ---
+// Like teleporter but preserves + remaps velocity
+export function createWrapPortal(scene, opts) {
+  // opts: { x, y, z, exitX, exitY, exitZ, id, exitYaw? }
+  const geo = new THREE.CylinderGeometry(0.8, 0.8, 0.1, 16);
+  const mat = new THREE.MeshLambertMaterial({ color: 0x9900cc });
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.position.set(opts.x, opts.y, opts.z);
+  scene.add(mesh);
+  return {
+    mesh, type: 'wrapPortal',
+    id: opts.id,
+    exit: { x: opts.exitX, y: opts.exitY, z: opts.exitZ },
+    exitYaw: opts.exitYaw || 0,
+    aabb: { x: opts.x, y: opts.y, z: opts.z, w: 0.8, h: 0.2, d: 0.8 },
+    cooldown: 0,
+  };
+}
+
+// --- Fake Floor ---
+// Looks like a static platform; collapses on Hammer strike or 2s of standing
+export function createFakeFloor(scene, opts) {
+  const geo = new THREE.BoxGeometry(opts.w, opts.h, opts.d);
+  const mat = new THREE.MeshLambertMaterial({ color: opts.color || 0x44aa44 }); // same as static
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.receiveShadow = true;
+  mesh.position.set(opts.x, opts.y, opts.z);
+  scene.add(mesh);
+  return {
+    mesh, type: 'fakeFloor',
+    aabb: { x: opts.x, y: opts.y, z: opts.z, w: opts.w / 2, h: opts.h / 2, d: opts.d / 2 },
+    standTimer: 0,  // time player has been standing on it
+    collapsed: false,
+  };
+}
+
+export function updateFakeFloor(p, playerIsOnIt, dt) {
+  if (p.collapsed) return;
+  if (playerIsOnIt) {
+    p.standTimer += dt;
+    if (p.standTimer >= 2) {
+      collapseFakeFloor(p);
+    }
+  } else {
+    p.standTimer = 0;
+  }
+}
+
+export function collapseFakeFloor(p) {
+  if (p.collapsed) return;
+  p.collapsed = true;
+  p.mesh.visible = false;
+  p.aabb = { x: 0, y: -9999, z: 0, w: 0, h: 0, d: 0 }; // move AABB out of reach
+}

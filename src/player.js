@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { aabbMTV } from './physics.js';
+import { aabbMTV, aabbOverlap } from './physics.js';
 import { triggerFallingPlatform } from './platforms.js';
 
 export const PLAYER_W = 0.4;
@@ -110,6 +110,22 @@ function resolveCollisions(player, colliders) {
     // Trigger falling platform on player landing
     if (col.type === 'falling' && mtv.axis === 'y' && mtv.depth > 0) {
       triggerFallingPlatform(col);
+    }
+  }
+
+  // Teleporter and wrap portal — trigger volumes
+  for (const col of colliders) {
+    if (col.type !== 'teleporter' && col.type !== 'wrapPortal') continue;
+    const pBox = { x: player.pos.x, y: player.pos.y, z: player.pos.z, w: PLAYER_W, h: PLAYER_H, d: PLAYER_D };
+    const overlapping = aabbOverlap(pBox, col.aabb);
+    if (overlapping && !col.triggered) {
+      col.triggered = true;
+      player.pos.set(col.exit.x, col.exit.y + 1, col.exit.z);
+      if (col.type === 'teleporter') {
+        player.vel.set(0, 0, 0);
+      }
+    } else if (!overlapping) {
+      col.triggered = false;
     }
   }
 }
