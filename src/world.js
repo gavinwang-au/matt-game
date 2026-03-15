@@ -4,6 +4,32 @@ import { createStaticPlatform } from './platforms.js';
 // Stage data array — index 0 is the lobby, index 1 = Stage 1, etc.
 export const stages = [];
 
+// Lobby stage
+stages[0] = {
+  world: 0, stage: 0,
+  skyColor: 0x87ceeb, fogColor: 0x87ceeb, fogDensity: 0,
+  platforms: [
+    // Main floor
+    { type: 'static', x: 0, y: 0, z: 0, w: 15, h: 0.5, d: 15 },
+    // Shop platform (raised)
+    { type: 'static', x: 8, y: 0, z: -8, w: 3, h: 0.5, d: 3 },
+    // Stage 1 entry platform
+    { type: 'static', x: -8, y: 0, z: -8, w: 3, h: 0.5, d: 3 },
+  ],
+  hazards: [],
+  enemies: [],
+  coins: [
+    { x: 3, y: 1.5, z: 3 },
+    { x: -3, y: 1.5, z: 3 },
+    { x: 3, y: 1.5, z: -3 },
+    { x: -3, y: 1.5, z: -3 },
+  ],
+  checkpoints: [{ x: 0, y: 1, z: 0, isMidpoint: false }],
+  // Special markers
+  shopPortal: { x: 8, y: 1.5, z: -8 },
+  stageEntry: { x: -8, y: 1.5, z: -8 },
+};
+
 // World 1, Stage 1 — Grassy Meadow intro
 stages[1] = {
   world: 1, stage: 1,

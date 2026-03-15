@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { createPlayer, updatePlayer, unlockAbilitiesForWorld } from './player.js';
 import { readInput } from './input.js';
 import { initCamera, updateCamera, getCameraYaw } from './camera.js';
-import { loadStage } from './world.js';
+import { loadStage, stages } from './world.js';
 import { loadProgress, saveCheckpoint, saveCoins, saveDeaths, respawnPlayer } from './checkpoints.js';
 import { aabbOverlap } from './physics.js';
 import * as sfxModule from './audio.js';
@@ -66,8 +66,15 @@ gameState.deaths = saved.deaths;
 gameState.inventory = saved.inventory;
 gameState.equipped = saved.equipped;
 
-// Load stage and get colliders
-let { colliders, exit } = loadStage(gameState.stage, scene, player);
+// Load lobby on first launch (if stage is still 1 and no previous session)
+// Or load saved stage directly
+let startStage = gameState.stage;
+// If starting fresh (no saved data), show lobby first
+if (!localStorage.getItem('obby_stage')) {
+  startStage = 0;
+}
+let { colliders, exit } = loadStage(startStage, scene, player);
+gameState.stage = startStage === 0 ? 0 : gameState.stage;
 player.lastCheckpoint = { x: 0, y: 2, z: 0 }; // default until a checkpoint is activated
 
 // Create camera
@@ -167,6 +174,27 @@ function tick(dt) {
     const pBox = { x: player.pos.x, y: player.pos.y, z: player.pos.z, w: 0.4, h: 0.8, d: 0.4 };
     if (aabbOverlap(pBox, exit.aabb)) {
       onStageComplete();
+    }
+  }
+
+  // Lobby: shop portal trigger
+  if (gameState.stage === 0) {
+    const pBox = { x: player.pos.x, y: player.pos.y, z: player.pos.z, w: 0.4, h: 0.8, d: 0.4 };
+    const shopPortal = stages[0].shopPortal;
+    const spBox = { x: shopPortal.x, y: shopPortal.y, z: shopPortal.z, w: 1, h: 1, d: 1 };
+    if (aabbOverlap(pBox, spBox)) {
+      if (typeof window.openShop === 'function') window.openShop();
+    }
+    // Stage 1 entry
+    const entry = stages[0].stageEntry;
+    const eBox = { x: entry.x, y: entry.y, z: entry.z, w: 1, h: 1, d: 1 };
+    if (aabbOverlap(pBox, eBox)) {
+      gameState.stage = 1;
+      gameState.stageTimer = 0;
+      gameState.deathlessRun = true;
+      const result = loadStage(1, scene, player);
+      colliders = result.colliders;
+      exit = result.exit;
     }
   }
 }
