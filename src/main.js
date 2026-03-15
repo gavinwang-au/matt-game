@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { createPlayer, updatePlayer } from './player.js';
 import { readInput } from './input.js';
 import { initCamera, updateCamera, getCameraYaw } from './camera.js';
+import { createStaticPlatform } from './platforms.js';
 
 // Create WebGL renderer
 let renderer;
@@ -13,6 +14,7 @@ try {
 }
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 document.body.appendChild(renderer.domElement);
 initCamera(renderer.domElement);
 
@@ -20,8 +22,30 @@ initCamera(renderer.domElement);
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x87ceeb);
 
+// Ambient light
+const ambient = new THREE.AmbientLight(0xffffff, 0.4);
+scene.add(ambient);
+
+// Directional sun light
+const sun = new THREE.DirectionalLight(0xffffff, 1.0);
+sun.position.set(10, 20, 10);
+sun.castShadow = true;
+sun.shadow.mapSize.width = 2048;
+sun.shadow.mapSize.height = 2048;
+sun.shadow.camera.near = 0.5;
+sun.shadow.camera.far = 100;
+sun.shadow.camera.left = -30;
+sun.shadow.camera.right = 30;
+sun.shadow.camera.top = 30;
+sun.shadow.camera.bottom = -30;
+scene.add(sun);
+
 // Create player
 const player = createPlayer(scene);
+
+// Create platforms
+const floorPlatform = createStaticPlatform(scene, 0, -0.5, 0, 20, 1, 20);
+const colliders = [floorPlatform];
 
 // Create camera
 const camera = new THREE.PerspectiveCamera(
@@ -49,7 +73,7 @@ let accumulator = 0;
 
 function tick(dt) {
   readInput(player);
-  updatePlayer(player, dt, [], getCameraYaw());
+  updatePlayer(player, dt, colliders, getCameraYaw());
 }
 
 function gameLoop(timestamp) {
