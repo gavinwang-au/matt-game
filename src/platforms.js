@@ -82,3 +82,84 @@ export function updateDisappearingPlatform(p, dt) {
   }
   p.mesh.visible = p.mat.opacity > 0;
 }
+
+// --- Falling Platform ---
+export function createFallingPlatform(scene, opts) {
+  // opts: { x, y, z, w, h, d }
+  const mat = new THREE.MeshLambertMaterial({ color: opts.color || 0xcc4400 });
+  const geo = new THREE.BoxGeometry(opts.w, opts.h, opts.d);
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.receiveShadow = true;
+  mesh.position.set(opts.x, opts.y, opts.z);
+  scene.add(mesh);
+  return {
+    mesh, mat,
+    type: 'falling',
+    origin: { x: opts.x, y: opts.y, z: opts.z },
+    aabb: { x: opts.x, y: opts.y, z: opts.z, w: opts.w / 2, h: opts.h / 2, d: opts.d / 2 },
+    state: 'idle', // idle | shaking | falling | resetting
+    t: 0,
+  };
+}
+
+export function triggerFallingPlatform(p) {
+  if (p.state === 'idle') { p.state = 'shaking'; p.t = 0; }
+}
+
+export function updateFallingPlatform(p, dt) {
+  if (p.state === 'idle') return;
+  p.t += dt;
+  if (p.state === 'shaking') {
+    // Shake: random jitter
+    p.mesh.position.x = p.origin.x + (Math.random() - 0.5) * 0.06;
+    p.mesh.position.z = p.origin.z + (Math.random() - 0.5) * 0.06;
+    p.mat.emissive = p.mat.emissive || new THREE.Color(0x330000);
+    if (p.t >= 0.75) {
+      p.mesh.position.x = p.origin.x;
+      p.mesh.position.z = p.origin.z;
+      p.state = 'falling';
+      p.t = 0;
+    }
+  } else if (p.state === 'falling') {
+    p.mesh.position.y -= 8 * dt;
+    p.aabb.y = p.mesh.position.y;
+    if (p.t >= 5) {
+      // Reset
+      p.mesh.position.set(p.origin.x, p.origin.y, p.origin.z);
+      p.aabb.y = p.origin.y;
+      p.state = 'idle';
+      p.t = 0;
+    }
+  }
+}
+
+// --- Bouncy Platform ---
+export function createBouncyPlatform(scene, opts) {
+  const geo = new THREE.BoxGeometry(opts.w, opts.h, opts.d);
+  const mat = new THREE.MeshLambertMaterial({ color: opts.color || 0xaadd00 });
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.receiveShadow = true;
+  mesh.position.set(opts.x, opts.y, opts.z);
+  scene.add(mesh);
+  return {
+    mesh, type: 'bouncy',
+    aabb: { x: opts.x, y: opts.y, z: opts.z, w: opts.w / 2, h: opts.h / 2, d: opts.d / 2 },
+  };
+}
+
+// --- Conveyor Platform ---
+export function createConveyorPlatform(scene, opts) {
+  // opts: { x, y, z, w, h, d, axis: 'x'|'z', speed: Number }
+  const geo = new THREE.BoxGeometry(opts.w, opts.h, opts.d);
+  const mat = new THREE.MeshLambertMaterial({ color: opts.color || 0x888888 });
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.receiveShadow = true;
+  mesh.position.set(opts.x, opts.y, opts.z);
+  scene.add(mesh);
+  return {
+    mesh, type: 'conveyor',
+    axis: opts.axis || 'x',
+    speed: opts.speed || 2,
+    aabb: { x: opts.x, y: opts.y, z: opts.z, w: opts.w / 2, h: opts.h / 2, d: opts.d / 2 },
+  };
+}

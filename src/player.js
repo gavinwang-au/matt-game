@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { aabbMTV } from './physics.js';
+import { triggerFallingPlatform } from './platforms.js';
 
 export const PLAYER_W = 0.4;
 export const PLAYER_H = 0.8;
@@ -93,6 +94,22 @@ function resolveCollisions(player, colliders) {
       player.doubleJumpUsed = false;
     } else if (mtv.axis === 'y' && mtv.depth < 0) {
       player.vel.y = 0; // hit ceiling
+    }
+
+    // Bouncy: override upward velocity
+    if (col.type === 'bouncy' && mtv.axis === 'y' && mtv.depth > 0) {
+      player.vel.y = JUMP_FORCE * 1.8;
+      player.grounded = false;
+    }
+
+    // Conveyor: push player horizontally when grounded on top
+    if (col.type === 'conveyor' && mtv.axis === 'y' && mtv.depth > 0) {
+      player.vel[col.axis] += col.speed;
+    }
+
+    // Trigger falling platform on player landing
+    if (col.type === 'falling' && mtv.axis === 'y' && mtv.depth > 0) {
+      triggerFallingPlatform(col);
     }
   }
 }
