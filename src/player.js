@@ -48,8 +48,8 @@ export function updatePlayer(player, dt, colliders, cameraYaw) {
   const moveX = (input.right ? 1 : 0) - (input.left ? 1 : 0);
   const moveZ = (input.back ? 1 : 0) - (input.forward ? 1 : 0);
   const yaw = cameraYaw || 0;
-  vel.x = (moveX * Math.cos(yaw) + moveZ * Math.sin(yaw)) * WALK_SPEED;
-  vel.z = (-moveX * Math.sin(yaw) + moveZ * Math.cos(yaw)) * WALK_SPEED;
+  vel.x = (moveX * Math.cos(yaw) - moveZ * Math.sin(yaw)) * WALK_SPEED;
+  vel.z = (moveX * Math.sin(yaw) + moveZ * Math.cos(yaw)) * WALK_SPEED;
 
   // Gravity
   vel.y += GRAVITY * dt;
