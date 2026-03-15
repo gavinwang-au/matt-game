@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { createPlayer, updatePlayer } from './player.js';
 import { readInput } from './input.js';
 import { initCamera, updateCamera, getCameraYaw } from './camera.js';
-import { createStaticPlatform } from './platforms.js';
+import { loadStage } from './world.js';
 
 // Create WebGL renderer
 let renderer;
@@ -43,9 +43,8 @@ scene.add(sun);
 // Create player
 const player = createPlayer(scene);
 
-// Create platforms
-const floorPlatform = createStaticPlatform(scene, 0, -0.5, 0, 20, 1, 20);
-const colliders = [floorPlatform];
+// Load stage and get colliders
+let colliders = loadStage(1, scene, player);
 
 // Create camera
 const camera = new THREE.PerspectiveCamera(
