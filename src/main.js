@@ -1,9 +1,11 @@
 import * as THREE from 'three';
-import { createPlayer, updatePlayer } from './player.js';
+import { createPlayer, updatePlayer, unlockAbilitiesForWorld } from './player.js';
 import { readInput } from './input.js';
 import { initCamera, updateCamera, getCameraYaw } from './camera.js';
 import { loadStage } from './world.js';
-import { respawnPlayer } from './checkpoints.js';
+import { loadProgress, saveCheckpoint, saveCoins, saveDeaths, respawnPlayer } from './checkpoints.js';
+import { aabbOverlap } from './physics.js';
+import * as sfxModule from './audio.js';
 
 // Create WebGL renderer
 let renderer;
@@ -44,8 +46,28 @@ scene.add(sun);
 // Create player
 const player = createPlayer(scene);
 
+// Game state
+const gameState = {
+  stage: 1,
+  coins: 0,
+  deaths: 0,
+  deathlessRun: true,
+  inventory: [],
+  equipped: {},
+  stageTimer: 0,
+  completing: false,
+};
+
+// Load saved progress
+const saved = loadProgress();
+gameState.stage = saved.stage;
+gameState.coins = saved.coins;
+gameState.deaths = saved.deaths;
+gameState.inventory = saved.inventory;
+gameState.equipped = saved.equipped;
+
 // Load stage and get colliders
-let colliders = loadStage(1, scene, player);
+let { colliders, exit } = loadStage(gameState.stage, scene, player);
 player.lastCheckpoint = { x: 0, y: 2, z: 0 }; // default until a checkpoint is activated
 
 // Create camera
@@ -67,6 +89,51 @@ window.addEventListener('resize', () => {
     camera.updateProjectionMatrix();
 });
 
+function onStageComplete() {
+  if (gameState.completing) return; // prevent double-trigger
+  gameState.completing = true;
+
+  const stageNum = gameState.stage;
+  const worldNum = Math.ceil(stageNum / 8);
+
+  // Coins: +10 base, +15 if deathless
+  gameState.coins += 10;
+  if (gameState.deathlessRun) gameState.coins += 15;
+
+  // World boss bonus (stage 8 of each world)
+  if (stageNum % 8 === 0) {
+    gameState.coins += 50;
+  }
+  // Worlds 6 & 7 completion bonus (no ability)
+  if (stageNum === 48 || stageNum === 56) {
+    gameState.coins += 75;
+  }
+
+  saveCoins(gameState.coins);
+
+  // Unlock abilities for completed world
+  unlockAbilitiesForWorld(player, worldNum);
+
+  if (sfxModule && typeof sfxModule.sfx === 'function') {
+    sfxModule.sfx('stageComplete');
+  }
+
+  // Advance stage
+  if (stageNum < 64) {
+    gameState.stage = stageNum + 1;
+    gameState.stageTimer = 0;
+    gameState.deathlessRun = true;
+    gameState.completing = false;
+    saveCheckpoint(gameState.stage);
+    const result = loadStage(gameState.stage, scene, player);
+    colliders = result.colliders;
+    exit = result.exit;
+  } else {
+    // Game complete!
+    gameState.completing = false;
+  }
+}
+
 // Fixed 60Hz physics tick decoupled from render frame rate
 const TICK_MS = 1000 / 60;
 let lastTime = 0;
@@ -76,11 +143,30 @@ function tick(dt) {
   readInput(player);
   updatePlayer(player, dt, colliders, getCameraYaw());
 
+  // Stage timer
+  if (player.mode !== 'dead') gameState.stageTimer += dt;
+
+  // Death handling
+  if (player.mode === 'dead' && !player.deathCounted) {
+    player.deathCounted = true;
+    gameState.deaths++;
+    gameState.deathlessRun = false;
+    saveDeaths(gameState.deaths);
+  }
+
   // Death timer and respawn
   if (player.mode === 'dead') {
     player.deathTimer = (player.deathTimer || 0) - dt;
     if (player.deathTimer <= 0) {
       respawnPlayer(player);
+    }
+  }
+
+  // Exit trigger detection
+  if (exit) {
+    const pBox = { x: player.pos.x, y: player.pos.y, z: player.pos.z, w: 0.4, h: 0.8, d: 0.4 };
+    if (aabbOverlap(pBox, exit.aabb)) {
+      onStageComplete();
     }
   }
 }

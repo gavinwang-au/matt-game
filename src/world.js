@@ -42,7 +42,7 @@ export function loadStage(stageIndex, scene, player) {
   activeObjects = [];
 
   const data = stages[stageIndex];
-  if (!data) return [];
+  if (!data) return { colliders: [], exit: null };
 
   // Set sky/fog
   scene.background = new THREE.Color(data.skyColor);
@@ -71,7 +71,21 @@ export function loadStage(stageIndex, scene, player) {
     }
   }
 
-  return colliders;
+  // Create exit trigger at the end platform
+  const lastPlatform = colliders[colliders.length - 1];
+  const exit = lastPlatform ? {
+    type: 'exitTrigger',
+    aabb: {
+      x: lastPlatform.aabb.x,
+      y: lastPlatform.aabb.y + 2,
+      z: lastPlatform.aabb.z,
+      w: lastPlatform.aabb.w,
+      h: 1.5,
+      d: lastPlatform.aabb.d,
+    },
+  } : null;
+
+  return { colliders, exit };
 }
 
 // ─── World 1: Grassy Meadow (Stages 2–8) ───────────────────────────────────

@@ -78,4 +78,5 @@ export function respawnPlayer(player) {
   player.vel.set(0, 0, 0);
   player.mode = 'grounded';
   player.grounded = false;
+  player.deathCounted = false;
 }
