@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { createPlayer, updatePlayer } from './player.js';
 import { readInput } from './input.js';
+import { initCamera, updateCamera, getCameraYaw } from './camera.js';
 
 // Create WebGL renderer
 let renderer;
@@ -13,6 +14,7 @@ try {
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.shadowMap.enabled = true;
 document.body.appendChild(renderer.domElement);
+initCamera(renderer.domElement);
 
 // Create scene
 const scene = new THREE.Scene();
@@ -47,7 +49,7 @@ let accumulator = 0;
 
 function tick(dt) {
   readInput(player);
-  updatePlayer(player, dt, [], 0);
+  updatePlayer(player, dt, [], getCameraYaw());
 }
 
 function gameLoop(timestamp) {
@@ -60,6 +62,7 @@ function gameLoop(timestamp) {
     accumulator -= TICK_MS;
   }
 
+  updateCamera(camera, player.pos);
   renderer.render(scene, camera);
   requestAnimationFrame(gameLoop);
 }
