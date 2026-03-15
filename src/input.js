@@ -13,4 +13,12 @@ export function readInput(player) {
     player.input.jump = true;
   }
   player.input.jumpHeld = !!keys['Space'];
+
+  player.input.dashKey = !!(keys['KeyE'] && !player.input.dashHeld);
+  player.input.dashHeld = !!keys['KeyE'];
+  player.input.slideHeld = !!keys['ShiftLeft'] || !!keys['ShiftRight'];
+  player.input.gravityFlipKey = !!(keys['KeyQ'] && !player.input.gravityFlipHeld);
+  player.input.gravityFlipHeld = !!keys['KeyQ'];
+  player.input.blinkKey = !!(keys['KeyR'] && !player.input.blinkHeld);
+  player.input.blinkHeld = !!keys['KeyR'];
 }
