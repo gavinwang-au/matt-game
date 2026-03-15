@@ -61,7 +61,6 @@ export function useWeapon(weapon, player, enemies, platforms, scene, cameraYaw, 
 
 function useSword(weapon, player, enemies, onKillEnemy) {
   for (const e of enemies) {
-    if (!e.alive || e.frozen !== undefined && !e.frozen) {/* check if killable */}
     if (!e.alive) continue;
     if (dist3(player.pos, e.pos) <= weapon.range) {
       killEnemyById(e, onKillEnemy);
@@ -144,7 +143,7 @@ function useVoidBlade(weapon, player, enemies, onKillEnemy) {
       e.mesh.visible = true; // reveal
     }
     // Kill within 2u
-    if (d <= weapon.range) {
+    if (d <= weapon.range && (e.type === 'voidWatcher' || e.type === 'ghost')) {
       killEnemyById(e, onKillEnemy);
     }
   }
