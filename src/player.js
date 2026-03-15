@@ -53,8 +53,25 @@ export function updatePlayer(player, dt, colliders, cameraYaw) {
   vel.x = (moveX * Math.cos(yaw) - moveZ * Math.sin(yaw)) * WALK_SPEED;
   vel.z = (moveX * Math.sin(yaw) + moveZ * Math.cos(yaw)) * WALK_SPEED;
 
+  // Detect gravity flip zone overlap
+  player.inGravityZone = false;
+  for (const col of colliders) {
+    if (col.type === 'gravityFlipZone') {
+      const pBox = { x: pos.x, y: pos.y, z: pos.z, w: PLAYER_W, h: PLAYER_H, d: PLAYER_D };
+      if (aabbOverlap(pBox, col.aabb)) {
+        player.inGravityZone = true;
+        break;
+      }
+    }
+  }
+
+  // Determine effective gravity direction
+  // Stacking rule: zone XOR ability = flipped; both or neither = normal
+  const gravityFlipped = player.inGravityZone !== player.gravityFlipActive;
+  const effectiveGravity = gravityFlipped ? -GRAVITY : GRAVITY; // GRAVITY is negative (-28), so -GRAVITY is positive (+28) for upward
+
   // Gravity
-  vel.y += GRAVITY * dt;
+  vel.y += effectiveGravity * dt;
 
   // Jump
   if (input.jump && player.grounded) {

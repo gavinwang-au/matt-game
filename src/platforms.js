@@ -268,3 +268,15 @@ export function collapseFakeFloor(p) {
   p.mesh.visible = false;
   p.aabb = { x: 0, y: -9999, z: 0, w: 0, h: 0, d: 0 }; // move AABB out of reach
 }
+
+// --- Gravity Flip Zone ---
+// Invisible trigger volume. Inverts player gravity while player is inside.
+// Stacking rule: if player's gravityFlipActive AND inGravityZone both true -> normal gravity (double inversion cancels)
+export function createGravityFlipZone(scene, opts) {
+  // opts: { x, y, z, w, h, d }
+  // No visible mesh — invisible trigger only
+  return {
+    type: 'gravityFlipZone',
+    aabb: { x: opts.x, y: opts.y, z: opts.z, w: opts.w / 2, h: opts.h / 2, d: opts.d / 2 },
+  };
+}
