@@ -119,3 +119,63 @@ export function updateTimer(seconds) {
   const s = (seconds % 60).toFixed(1);
   el.textContent = `⏱ ${m}:${s.padStart(4,'0')}`;
 }
+
+let paused = false;
+let timerVisible = false;
+
+export function isPaused() { return paused; }
+
+export function initPauseMenu(onResume, onToggleTimer, onOpenShop) {
+  const overlay = document.createElement('div');
+  overlay.id = 'pause-overlay';
+  overlay.style.cssText = `
+    position:fixed;inset:0;background:rgba(0,0,0,0.7);display:none;
+    align-items:center;justify-content:center;z-index:200;
+    font-family:Arial,sans-serif;color:white;
+  `;
+  overlay.innerHTML = `
+    <div style="background:#222;border-radius:10px;padding:30px;min-width:220px;text-align:center">
+      <h2 style="margin-bottom:20px">⏸ Paused</h2>
+      <button id="pause-resume" style="display:block;width:100%;margin-bottom:10px;padding:10px;background:#226622;border:none;color:white;border-radius:6px;cursor:pointer;font-size:15px">▶ Resume</button>
+      <button id="pause-timer" style="display:block;width:100%;margin-bottom:10px;padding:10px;background:#555;border:none;color:white;border-radius:6px;cursor:pointer;font-size:15px">⏱ Toggle Timer</button>
+      <button id="pause-shop" style="display:block;width:100%;padding:10px;background:#444;border:none;color:white;border-radius:6px;cursor:pointer;font-size:15px">🛒 Shop</button>
+    </div>
+  `;
+  document.body.appendChild(overlay);
+
+  document.getElementById('pause-resume').addEventListener('click', () => {
+    closePauseMenu();
+    if (onResume) onResume();
+  });
+
+  document.getElementById('pause-timer').addEventListener('click', () => {
+    timerVisible = !timerVisible;
+    toggleTimer(timerVisible);
+    if (onToggleTimer) onToggleTimer(timerVisible);
+  });
+
+  document.getElementById('pause-shop').addEventListener('click', () => {
+    closePauseMenu();
+    if (onOpenShop) onOpenShop();
+  });
+
+  // Escape key toggles pause
+  window.addEventListener('keydown', e => {
+    if (e.code === 'Escape') {
+      if (paused) closePauseMenu();
+      else openPauseMenu();
+    }
+  });
+}
+
+function openPauseMenu() {
+  paused = true;
+  const el = document.getElementById('pause-overlay');
+  if (el) el.style.display = 'flex';
+}
+
+function closePauseMenu() {
+  paused = false;
+  const el = document.getElementById('pause-overlay');
+  if (el) el.style.display = 'none';
+}

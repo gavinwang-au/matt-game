@@ -6,6 +6,7 @@ import { loadStage, stages } from './world.js';
 import { loadProgress, saveCheckpoint, saveCoins, saveDeaths, respawnPlayer } from './checkpoints.js';
 import { aabbOverlap } from './physics.js';
 import * as sfxModule from './audio.js';
+import { initHUD, initPauseMenu, isPaused } from './ui.js';
 
 // Create WebGL renderer
 let renderer;
@@ -96,6 +97,14 @@ window.addEventListener('resize', () => {
     camera.updateProjectionMatrix();
 });
 
+// Initialize HUD and pause menu
+initHUD();
+initPauseMenu(
+  () => { /* resume — game loop continues automatically */ },
+  (show) => { /* timer toggled */ },
+  () => { if (typeof window.openShop === 'function') window.openShop(); }
+);
+
 function onStageComplete() {
   if (gameState.completing) return; // prevent double-trigger
   gameState.completing = true;
@@ -147,6 +156,7 @@ let lastTime = 0;
 let accumulator = 0;
 
 function tick(dt) {
+  if (isPaused()) return; // freeze game while paused
   readInput(player);
   updatePlayer(player, dt, colliders, getCameraYaw());
 
