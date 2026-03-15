@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { createPlayer, updatePlayer } from './player.js';
+import { readInput } from './input.js';
 
 // Create WebGL renderer
 let renderer;
@@ -45,6 +46,7 @@ let lastTime = 0;
 let accumulator = 0;
 
 function tick(dt) {
+  readInput(player);
   updatePlayer(player, dt, [], 0);
 }
 
