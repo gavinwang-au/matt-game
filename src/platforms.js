@@ -32,6 +32,7 @@ export function createMovingPlatform(scene, opts) {
 }
 
 export function updateMovingPlatform(p, dt) {
+  const prevX = p.aabb.x, prevY = p.aabb.y, prevZ = p.aabb.z;
   p.t += dt;
   const { opts, origin } = p;
   const offset = Math.sin(p.t * opts.speed) * opts.range;
@@ -39,9 +40,9 @@ export function updateMovingPlatform(p, dt) {
   const newY = origin.y + (opts.axis === 'y' ? offset : 0);
   const newZ = origin.z + (opts.axis === 'z' ? offset : 0);
   p.mesh.position.set(newX, newY, newZ);
-  p.aabb.x = newX;
-  p.aabb.y = newY;
-  p.aabb.z = newZ;
+  p.aabb.x = newX; p.dx = newX - prevX;
+  p.aabb.y = newY; p.dy = newY - prevY;
+  p.aabb.z = newZ; p.dz = newZ - prevZ;
 }
 
 export function createDisappearingPlatform(scene, opts) {

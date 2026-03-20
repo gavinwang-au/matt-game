@@ -11,11 +11,54 @@ export const WALK_SPEED = 6;
 export const JUMP_FORCE = 10;
 
 export function createPlayer(scene) {
-  const geo = new THREE.BoxGeometry(PLAYER_W * 2, PLAYER_H * 2, PLAYER_D * 2);
-  const mat = new THREE.MeshLambertMaterial({ color: 0x4488ff });
-  const mesh = new THREE.Mesh(geo, mat);
-  mesh.castShadow = true;
-  scene.add(mesh);
+  const group = new THREE.Group();
+
+  // Noob colors
+  const headMat  = new THREE.MeshLambertMaterial({ color: 0xffcc00 }); // yellow
+  const torsoMat = new THREE.MeshLambertMaterial({ color: 0x0055aa }); // blue
+  const limbMat  = new THREE.MeshLambertMaterial({ color: 0x00aa00 }); // green
+  const eyeMat   = new THREE.MeshLambertMaterial({ color: 0x111111 });
+
+  // Head  (top of AABB: pos.y + 0.25 → pos.y + 0.80)
+  const head = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.55, 0.55), headMat);
+  head.position.set(0, 0.52, 0);
+  group.add(head);
+
+  // Eyes parented to head so they move with it
+  const eyeGeo = new THREE.BoxGeometry(0.10, 0.10, 0.02);
+  const lEye = new THREE.Mesh(eyeGeo, eyeMat);
+  lEye.position.set(-0.13, 0.02, 0.285); // relative to head center
+  head.add(lEye);
+  const rEye = new THREE.Mesh(eyeGeo, eyeMat);
+  rEye.position.set( 0.13, 0.02, 0.285);
+  head.add(rEye);
+
+  // Torso  (-0.30 → +0.25, center -0.025)
+  const torso = new THREE.Mesh(new THREE.BoxGeometry(0.70, 0.55, 0.45), torsoMat);
+  torso.position.set(0, -0.025, 0);
+  group.add(torso);
+
+  // Arms (flanking torso)
+  const armGeo = new THREE.BoxGeometry(0.22, 0.55, 0.22);
+  const lArm = new THREE.Mesh(armGeo, limbMat);
+  lArm.position.set(-0.46, -0.025, 0);
+  group.add(lArm);
+  const rArm = new THREE.Mesh(armGeo, limbMat);
+  rArm.position.set( 0.46, -0.025, 0);
+  group.add(rArm);
+
+  // Legs  (-0.80 → -0.30, center -0.55)
+  const legGeo = new THREE.BoxGeometry(0.30, 0.50, 0.30);
+  const lLeg = new THREE.Mesh(legGeo, limbMat);
+  lLeg.position.set(-0.18, -0.55, 0);
+  group.add(lLeg);
+  const rLeg = new THREE.Mesh(legGeo, limbMat);
+  rLeg.position.set( 0.18, -0.55, 0);
+  group.add(rLeg);
+
+  group.traverse(c => { if (c.isMesh) c.castShadow = true; });
+  scene.add(group);
+  const mesh = group;
 
   return {
     mesh,
@@ -32,6 +75,10 @@ export function createPlayer(scene) {
       doubleJump: false, gravityFlip: false, phaseBlink: false,
     },
     cooldowns: { dash: 0, gravityFlip: 0, phaseBlink: 0 },
+    speedMult: 1,
+    jumpMult: 1,
+    limbs: { head, lArm, rArm, lLeg, rLeg },
+    walkCycle: 0,
     doubleJumpUsed: false,
     gravityFlipActive: false,
     inGravityZone: false,
@@ -55,8 +102,11 @@ export function updatePlayer(player, dt, colliders, cameraYaw) {
   const moveX = (input.right ? 1 : 0) - (input.left ? 1 : 0);
   const moveZ = (input.back ? 1 : 0) - (input.forward ? 1 : 0);
   const yaw = cameraYaw || 0;
-  vel.x = (moveX * Math.cos(yaw) - moveZ * Math.sin(yaw)) * WALK_SPEED;
-  vel.z = (moveX * Math.sin(yaw) + moveZ * Math.cos(yaw)) * WALK_SPEED;
+  // Camera-relative movement:
+  // Camera sits at (sin(yaw), cos(yaw)) behind player → forward = (-sin, -cos)
+  // right = (cos, -sin).  moveZ = back-forward, moveX = right-left.
+  vel.x = (moveX * Math.cos(yaw) + moveZ * Math.sin(yaw)) * WALK_SPEED * player.speedMult;
+  vel.z = (-moveX * Math.sin(yaw) + moveZ * Math.cos(yaw)) * WALK_SPEED * player.speedMult;
 
   // Detect gravity flip zone overlap
   player.inGravityZone = false;
@@ -80,7 +130,7 @@ export function updatePlayer(player, dt, colliders, cameraYaw) {
 
   // Jump
   if (input.jump && player.grounded) {
-    vel.y = JUMP_FORCE;
+    vel.y = JUMP_FORCE * player.jumpMult;
     player.grounded = false;
     player.mode = 'jumping';
     input.jump = false;
@@ -169,6 +219,11 @@ export function updatePlayer(player, dt, colliders, cameraYaw) {
   resolveCollisions(player, colliders);
 
   player.mesh.position.copy(pos);
+
+  // Face the direction of movement
+  if (Math.abs(vel.x) > 0.1 || Math.abs(vel.z) > 0.1) {
+    player.mesh.rotation.y = -Math.atan2(vel.x, vel.z);
+  }
 }
 
 function detectNearWall(player, colliders) {
@@ -209,6 +264,13 @@ function resolveCollisions(player, colliders) {
       player.vel.y = 0;
       player.mode = 'grounded';
       player.doubleJumpUsed = false;
+      // Carry player with moving platform
+      if (col.type === 'moving') {
+        player.pos.x += col.dx || 0;
+        player.pos.z += col.dz || 0;
+        pBox.x = player.pos.x;
+        pBox.z = player.pos.z;
+      }
     } else if (mtv.axis === 'y' && mtv.depth < 0) {
       player.vel.y = 0; // hit ceiling
     }
@@ -244,6 +306,48 @@ function resolveCollisions(player, colliders) {
     } else if (!overlapping) {
       col.triggered = false;
     }
+  }
+}
+
+const LERP = (a, b, t) => a + (b - a) * t;
+
+export function animatePlayer(player, dt) {
+  const { limbs, vel, grounded, mode } = player;
+  if (!limbs || mode === 'dead') return;
+
+  const hspeed = Math.sqrt(vel.x * vel.x + vel.z * vel.z);
+  const moving = hspeed > 0.5;
+
+  if (grounded && moving) {
+    // Walking: swing limbs proportional to movement speed
+    player.walkCycle += dt * hspeed * 2.2;
+    const swing = Math.sin(player.walkCycle) * 0.65;
+    limbs.lLeg.rotation.x = swing;
+    limbs.rLeg.rotation.x = -swing;
+    limbs.lArm.rotation.x = -swing * 0.5;
+    limbs.rArm.rotation.x =  swing * 0.5;
+    // Subtle head bob
+    limbs.head.position.y = 0.52 + Math.abs(Math.sin(player.walkCycle)) * 0.03;
+  } else if (!grounded) {
+    // Airborne pose: legs tuck up, arms raise
+    player.walkCycle = 0;
+    const legTarget = vel.y > 0 ? -0.4 : 0.25;
+    const armTarget = -0.7;
+    const t = Math.min(dt * 12, 1);
+    limbs.lLeg.rotation.x = LERP(limbs.lLeg.rotation.x, legTarget, t);
+    limbs.rLeg.rotation.x = LERP(limbs.rLeg.rotation.x, legTarget, t);
+    limbs.lArm.rotation.x = LERP(limbs.lArm.rotation.x, armTarget, t);
+    limbs.rArm.rotation.x = LERP(limbs.rArm.rotation.x, armTarget, t);
+    limbs.head.position.y = LERP(limbs.head.position.y, 0.52, t);
+  } else {
+    // Idle: ease everything back to rest
+    player.walkCycle = 0;
+    const t = Math.min(dt * 10, 1);
+    limbs.lLeg.rotation.x = LERP(limbs.lLeg.rotation.x, 0, t);
+    limbs.rLeg.rotation.x = LERP(limbs.rLeg.rotation.x, 0, t);
+    limbs.lArm.rotation.x = LERP(limbs.lArm.rotation.x, 0, t);
+    limbs.rArm.rotation.x = LERP(limbs.rArm.rotation.x, 0, t);
+    limbs.head.position.y = LERP(limbs.head.position.y, 0.52, t);
   }
 }
 

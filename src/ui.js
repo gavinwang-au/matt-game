@@ -33,6 +33,7 @@ export function initHUD() {
       .ability-icon .cooldown-ring { position: absolute; inset: 0; border-radius: 4px; background: rgba(0,0,0,0.6); }
       #hud-weapon { position: absolute; bottom: 16px; right: 16px; font-size: 14px; background: rgba(0,0,0,0.4); padding: 6px 10px; border-radius: 6px; }
       #hud-pet { position: absolute; bottom: 56px; right: 16px; font-size: 12px; background: rgba(0,0,0,0.4); padding: 4px 8px; border-radius: 6px; }
+      #hud-shop-btn { position: absolute; top: 12px; left: 16px; pointer-events: auto; background: rgba(0,0,0,0.55); border: 2px solid #aaa; color: white; font-size: 14px; padding: 6px 12px; border-radius: 8px; cursor: pointer; }
       #checkpoint-popup { position: absolute; top: 40%; left: 50%; transform: translate(-50%,-50%); font-size: 24px; font-weight: bold; color: #44ff44; opacity: 0; transition: opacity 0.3s; pointer-events: none; }
       #respawn-overlay { position: absolute; inset: 0; background: black; opacity: 0; pointer-events: none; transition: opacity 0.4s; }
     </style>
@@ -40,6 +41,7 @@ export function initHUD() {
     <div id="hud-deaths">💀 0</div>
     <div id="hud-coins">🪙 0</div>
     <div id="hud-timer">⏱ 0:00.0</div>
+    <button id="hud-shop-btn">🛒 Shop</button>
     <div id="hud-abilities"></div>
     <div id="hud-weapon"></div>
     <div id="hud-pet"></div>
@@ -47,6 +49,9 @@ export function initHUD() {
     <div id="respawn-overlay"></div>
   `;
   document.body.appendChild(hud);
+  document.getElementById('hud-shop-btn').addEventListener('click', () => {
+    if (_shopCallback) _shopCallback();
+  });
 }
 
 export function updateHUD(gameState) {
@@ -122,6 +127,9 @@ export function updateTimer(seconds) {
 
 let paused = false;
 let timerVisible = false;
+let _shopCallback = null;
+
+export function setShopCallback(fn) { _shopCallback = fn; }
 
 export function isPaused() { return paused; }
 

@@ -3,16 +3,17 @@ window.addEventListener('keydown', e => { keys[e.code] = true; });
 window.addEventListener('keyup', e => { keys[e.code] = false; });
 
 export function readInput(player) {
-  player.input.forward = !!(keys['KeyW'] || keys['ArrowUp']);
-  player.input.back    = !!(keys['KeyS'] || keys['ArrowDown']);
-  player.input.left    = !!(keys['KeyA'] || keys['ArrowLeft']);
-  player.input.right   = !!(keys['KeyD'] || keys['ArrowRight']);
+  player.input.forward = !!keys['KeyW'];
+  player.input.back    = !!keys['KeyS'];
+  player.input.left    = !!keys['KeyA'];
+  player.input.right   = !!keys['KeyD'];
 
-  // Jump: trigger once on press, not held
-  if (keys['Space'] && !player.input.jumpHeld) {
+  // Jump: Space or CapsLock — trigger once on press, not held
+  const jumpDown = !!(keys['Space'] || keys['CapsLock']);
+  if (jumpDown && !player.input.jumpHeld) {
     player.input.jump = true;
   }
-  player.input.jumpHeld = !!keys['Space'];
+  player.input.jumpHeld = jumpDown;
 
   player.input.dashKey = !!(keys['KeyE'] && !player.input.dashHeld);
   player.input.dashHeld = !!keys['KeyE'];
